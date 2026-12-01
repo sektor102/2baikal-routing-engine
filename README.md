@@ -117,6 +117,14 @@ python -m engine validate --mihomo .cache/tools/mihomo.exe --xray .cache/tools/x
 
 `unblock-domains` содержит точечные исключения к блокирующим GeoSite-категориям: сейчас только `graph.whatsapp.com` и `graph.whatsapp.net`, необходимые для функций WhatsApp/Meta AI. Для каждого имени обязательно соответствующее `DOMAIN-SUFFIX,...,PROXY` в `overrides`. Сборщик удаляет только полностью покрытые исключением записи из производной общей GeoSite-базы; поэтому результат одинаков для PC, Router и HAPP. Остальные блокировки сохраняются. Если источник начнёт блокировать более широкий родительский домен или пересекающийся regex/keyword, сборка остановится для проверки. Удалённые записи перечислены в `conflicts.json` → `geosite_block_exceptions`. Список Meta/Meta AI и недостающие домены Facebook, Messenger и Instagram добавлены в `overrides`, с проверками основных имён и поддоменов Graph.
 
+### Аудио- и видеозвонки
+
+- **WhatsApp.** Через `PROXY` идут домены WhatsApp и сети Meta с наблюдавшимися релеями. Эти сети используются также другими сервисами Meta. В WhatsApp включите «Конфиденциальность → Расширенные → Защищать IP-адрес во время звонков», чтобы приложение использовало серверы WhatsApp для звонков. [Документация Meta](https://engineering.fb.com/2023/11/08/security/whatsapp-calls-enhancing-security/)
+- **Telegram.** Профили направляют через `PROXY` все опубликованные IPv4/IPv6-сети Telegram. Чтобы личные звонки шли через релей, выставьте «Звонки → Peer-to-Peer → Никто». [Сети Telegram](https://core.telegram.org/resources/cidr.txt) · [Протокол звонков](https://core.telegram.org/api/calls)
+- **FaceTime.** Во всех профилях указанные домены FaceTime идут через `PROXY` до общих правил Apple. В Mihomo PC и Router через `PROXY` также идут соединения на сети Apple по UDP-портам `3478–3497`, `16384–16387` и `16393–16402`. Профиль HAPP сопоставляет домены и IP. Если медиапоток FaceTime идёт по IP собеседника, раздельный профиль HAPP может направить его напрямую. [Порты FaceTime](https://support.apple.com/ru-ru/102036) · [Документация HAPP](https://www.happ.su/main/ru/dev-docs/routing)
+
+Для медиа нужен прокси-узел с UDP. В Mihomo трафик устройства должен попадать в TUN или UDP-перехват роутера.
+
 ## Источники и приоритеты
 
 `sources/manifest.yaml` задаёт URL, формат, приоритет, доверие и режим. `release.json` фиксирует фактические SHA256/ETag, размеры, категории, время проверки и source date, если оно доступно; неизвестная дата обозначена null. [Устройство движка](docs/design.md).

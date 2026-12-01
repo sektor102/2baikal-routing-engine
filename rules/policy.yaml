@@ -37,6 +37,29 @@ overrides:
   # Games in Proxy
   - 'PROCESS-NAME,mywintercar.exe,PROXY'
   - 'PROCESS-NAME,robrun.exe,PROXY'
+  # WhatsApp can connect to its call relays by IP. These Meta networks are shared.
+  # https://eprint.iacr.org/2023/071.pdf
+  # https://jidmis.org/index.php/jidmis/article/download/5751/2464/12383
+  # https://stat.ripe.net/resource/AS32934
+  - 'IP-CIDR,31.13.64.0/18,PROXY,no-resolve'
+  - 'IP-CIDR,102.132.97.0/24,PROXY,no-resolve'
+  - 'IP-CIDR,102.132.197.0/24,PROXY,no-resolve'
+  - 'IP-CIDR,157.240.0.0/16,PROXY,no-resolve'
+  - 'IP-CIDR6,2a03:2880::/32,PROXY,no-resolve'
+  - 'PROCESS-NAME,WhatsApp.exe,PROXY'
+  - 'PROCESS-NAME,WhatsApp.Root.exe,PROXY'
+  # FaceTime signaling precedes the general Apple DIRECT rules.
+  # https://www.netify.ai/resources/applications/apple-facetime
+  - 'DOMAIN-SUFFIX,facetime.apple.com,PROXY'
+  - 'DOMAIN,facetime-apple-com.we.apple-dns.net,PROXY'
+  - 'DOMAIN,init.ess.apple.com,PROXY'
+  # FaceTime media for Mihomo, limited to Apple networks and documented UDP ports.
+  # https://support.apple.com/ru-ru/102036
+  # https://support.apple.com/en-us/101555
+  - 'AND,((NETWORK,udp),(DST-PORT,3478-3497/16384-16387/16393-16402),(IP-CIDR,17.0.0.0/8,no-resolve)),PROXY'
+  - 'AND,((NETWORK,udp),(DST-PORT,3478-3497/16384-16387/16393-16402),(IP-CIDR6,2403:300::/32,no-resolve)),PROXY'
+  - 'AND,((NETWORK,udp),(DST-PORT,3478-3497/16384-16387/16393-16402),(IP-CIDR6,2620:149::/32,no-resolve)),PROXY'
+  - 'AND,((NETWORK,udp),(DST-PORT,3478-3497/16384-16387/16393-16402),(IP-CIDR6,2a01:b740::/32,no-resolve)),PROXY'
 # Narrow exceptions to BLOCK GeoSite categories; each needs a matching PROXY
 # override above. Broader blocking entries cause a build failure, not removal.
 # https://github.com/v2fly/domain-list-community/issues/4127

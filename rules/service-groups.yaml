@@ -6,6 +6,9 @@ services:
     title: Apple / iCloud
     domains: [apple.com, icloud.com, mzstatic.com, aaplimg.com, apple-dns.net, cdn-apple.com]
     networks: [17.0.0.0/8]
+  facetime:
+    title: FaceTime
+    domains: [facetime.apple.com, facetime-apple-com.we.apple-dns.net, init.ess.apple.com]
   vivox:
     title: Vivox voice
     domains: [vivox.com]
@@ -30,6 +33,10 @@ services:
   whatsapp:
     title: WhatsApp
     domains: [whatsapp.com, whatsapp.net, wa.me]
+    processes: [WhatsApp.exe, WhatsApp.Root.exe]
+  meta-relays:
+    title: Meta networks / WhatsApp relays
+    networks: [31.13.64.0/18, 102.132.97.0/24, 102.132.197.0/24, 157.240.0.0/16, '2a03:2880::/32']
   twitter:
     title: Twitter / X
     domains: [x.com, twitter.com, twimg.com, t.co, twtrdns.net, twitteroauth.com, pscp.tv, periscope.tv, tweetdeck.com, ads-twitter.com]
@@ -83,6 +90,22 @@ services:
     title: Telegram
     domains: [telegram.org, telegram.me, t.me, telegram-cdn.org]
     processes: [Telegram.exe]
+    # https://core.telegram.org/resources/cidr.txt
+    networks:
+      - 91.108.56.0/22
+      - 91.108.4.0/22
+      - 91.108.8.0/22
+      - 91.108.16.0/22
+      - 91.108.12.0/22
+      - 149.154.160.0/20
+      - 91.105.192.0/23
+      - 91.108.20.0/22
+      - 185.76.151.0/24
+      - '2001:b28:f23d::/48'
+      - '2001:b28:f23f::/48'
+      - '2001:67c:4e8::/48'
+      - '2001:b28:f23c::/48'
+      - '2a0a:f280::/32'
   nexus-mods:
     title: Nexus Mods
     domains: [nexusmods.com, nexus-cdn.com]

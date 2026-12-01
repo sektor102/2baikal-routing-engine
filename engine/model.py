@@ -9,6 +9,24 @@ class Invalid(ValueError):
     pass
 
 
+def udp_rule_parts(value):
+    match = re.fullmatch(
+        r'\(\(NETWORK,udp\),\(DST-PORT,([0-9]+(?:-[0-9]+)?(?:/[0-9]+(?:-[0-9]+)?)*)\),'
+        r'\((IP-CIDR6?),([^,]+),no-resolve\)\)', value)
+    if not match:
+        raise Invalid('Expected AND with UDP, destination ports and a no-resolve CIDR')
+    ports, kind, cidr = match.groups()
+    try:
+        network = ipaddress.ip_network(cidr, strict=True)
+        ranges = [tuple(map(int, item.split('-'))) for item in ports.split('/')]
+    except ValueError as exc:
+        raise Invalid(f'Invalid UDP rule: {value}') from exc
+    if (network.version != (6 if kind == 'IP-CIDR6' else 4)
+            or any(not 1 <= bounds[0] <= bounds[-1] <= 65535 for bounds in ranges)):
+        raise Invalid(f'Invalid address family or UDP port range: {value}')
+    return network, ranges
+
+
 def domain(value: str) -> str:
     value = value.strip().rstrip('.').lower()
     try:
@@ -47,6 +65,8 @@ class Rule:
                 raise Invalid('Invalid domain keyword')
         elif kind == 'DOMAIN-REGEX':
             re.compile(value)
+        elif kind == 'AND':
+            udp_rule_parts(value)
         elif kind in {'IP-CIDR', 'IP-CIDR6'}:
             try:
                 net = ipaddress.ip_network(value, strict=True)
@@ -85,14 +105,14 @@ def parse_mihomo(text, action=None, source='unknown', index=0, priority=20, clie
         if len(bits) != 2 or bits[1] != 'DIRECT':
             raise Invalid('Only MATCH,DIRECT is allowed')
         return Rule('MATCH', '', 'DIRECT', source, 999, index, client)
-    # Mihomo ParseRulePayload joins regex payload commas; target is the last
+    # Mihomo ParseRulePayload joins payload commas; target is the last
     # component for main rules, and absent for classical providers.
-    if kind=='DOMAIN-REGEX':
+    if kind in {'AND', 'DOMAIN-REGEX'}:
         if action is None:
-            if len(bits)<3: raise Invalid('Missing regex route')
+            if len(bits)<3: raise Invalid('Missing route')
             target=bits.pop()
             actions={'DIRECT':'DIRECT','PROXY':'PROXY','→ Remnawave':'PROXY','REJECT':'BLOCK'}
-            if target not in actions: raise Invalid('Unknown regex outbound')
+            if target not in actions: raise Invalid('Unknown outbound')
             action=actions[target]
         return Rule(kind,','.join(bits[1:]),action,source,priority,index,client).normalized()
     if action is None:
@@ -163,7 +183,7 @@ def conflicts(rules):
     return result
 
 
-def matches(rule, host='', ip=None, process='', geosite=None, geoip=None):
+def matches(rule, host='', ip=None, process='', geosite=None, geoip=None, network='', port=0):
     if rule.kind == 'MATCH':
         return True
     if rule.kind == 'DOMAIN':
@@ -178,6 +198,9 @@ def matches(rule, host='', ip=None, process='', geosite=None, geoip=None):
         return process.casefold() == rule.value.casefold()
     if rule.kind in {'IP-CIDR', 'IP-CIDR6'}:
         return ip is not None and ipaddress.ip_address(ip) in ipaddress.ip_network(rule.value)
+    if rule.kind == 'AND' and network == 'udp' and ip is not None:
+        addresses, ranges = udp_rule_parts(rule.value)
+        return ipaddress.ip_address(ip) in addresses and any(bounds[0] <= port <= bounds[-1] for bounds in ranges)
     if rule.kind in {'GEOSITE', 'GEOIP'}:
         db = geosite if rule.kind == 'GEOSITE' else geoip
         if db is None:
@@ -186,7 +209,7 @@ def matches(rule, host='', ip=None, process='', geosite=None, geoip=None):
     return False
 
 
-def route(rules, host='', ip=None, process='', geosite=None, geoip=None):
+def route(rules, host='', ip=None, process='', geosite=None, geoip=None, network='', port=0):
     if host:
         host = domain(host)
     # fake-ip pool must be mapped back to its domain by the client. Never LAN-direct it.
@@ -195,6 +218,6 @@ def route(rules, host='', ip=None, process='', geosite=None, geoip=None):
             raise Invalid('fake-IP requires domain mapping')
         ip = None
     for rule in rules:
-        if matches(rule, host, ip, process, geosite, geoip):
+        if matches(rule, host, ip, process, geosite, geoip, network, port):
             return rule.action, rule
     return 'DIRECT', None

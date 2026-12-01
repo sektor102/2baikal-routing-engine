@@ -81,6 +81,13 @@ class NormalizationTests(unittest.TestCase):
                Rule('DOMAIN-SUFFIX','example.org','PROXY','personal',20)]
         with self.assertRaises(Invalid): effective_happ(rules)
 
+    def test_happ_nested_proxy_override_requires_proxy_first(self):
+        rules=[Rule('DOMAIN','facetime.apple.com','PROXY','override',10),
+               Rule('DOMAIN-SUFFIX','apple.com','DIRECT','personal',20)]
+        self.assertEqual(effective_happ(rules,'block-proxy-direct'),rules)
+        with self.assertRaisesRegex(Invalid,'cross-action overlap'):
+            effective_happ(rules,'block-direct-proxy')
+
     def test_regex_comma_quantifier(self):
         value=r'^[a-z]{2,6}\.example$'
         self.assertEqual(parse_mihomo('DOMAIN-REGEX,'+value,'BLOCK').value,value)
@@ -282,6 +289,17 @@ class BuildTests(unittest.TestCase):
         rules=expanded_mihomo(self.root/'dist/mihomo-router')
         self.assertEqual(router['find-process-mode'],'off')
         self.assertEqual({r.key for r in rules},{r.key for r in pc if r.kind!='PROCESS-NAME'})
+        ios=read_json(self.root/'dist/happ/routing.json')
+        site=Database((self.root/'dist/geosite.dat').read_bytes(),'geosite')
+        geoip=Database((self.root/'.cache/upstream/historical-geoip.bin').read_bytes(),'geoip')
+        telegram=load_yaml(self.root/'rules/service-groups.yaml')['services']['telegram']['networks']
+        self.assertIn('telegram-proxy-personal-ip',router['rule-providers'])
+        self.assertTrue(set(telegram).issubset(ios['ProxyIp']))
+        for cidr in telegram:
+            address=cidr.split('/')[0]
+            self.assertEqual(route(rules,ip=address)[0],'PROXY',cidr)
+            self.assertEqual(route(pc,ip=address)[0],'PROXY',cidr)
+            self.assertEqual(route_happ(ios,ip=address,geosite=site,geoip=geoip)[0],'PROXY',cidr)
         self.assertTrue(any(r.kind=='DOMAIN-SUFFIX' for r in rules))
         self.assertTrue(any(r.kind in {'IP-CIDR','IP-CIDR6'} for r in rules))
         self.assertEqual(route(rules,host='example.net',process='WardogsClient-Win64-Shipping.exe')[0],'DIRECT')

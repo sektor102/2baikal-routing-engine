@@ -57,6 +57,8 @@ class Catalog:
     def service(self,rule):
         if rule.kind in {'GEOSITE','GEOIP'}:
             return CATEGORY_NAMES.get(rule.value,(slug(rule.value),rule.value))
+        if rule.kind == 'AND':
+            return 'compound-rules', 'Protocol and destination rules'
         if rule.kind=='PROCESS-NAME':
             name=self.processes.get(rule.value.casefold())
             return (name,self.titles[name]) if name else (slug(rule.value.removesuffix('.exe')),rule.value)

@@ -32,10 +32,22 @@ GOLDEN_PROXY += ['meta.com','meta.ai','metaaiusercontent.com','metaaivm.com','at
                  'm.me','msngr.com','ig.me','igcdn.com','igsonar.com',
                  'graph.whatsapp.com','graph.whatsapp.net',
                  'probe.graph.whatsapp.com','probe.graph.whatsapp.net']
+GOLDEN_PROXY += ['facetime.apple.com','facetime-apple-com.we.apple-dns.net','init.ess.apple.com']
 GOLDEN_DIRECT=['wardxp-mim.vivox.com','vivox.com','escapefromtarkov.com','battlestategames.com',
                'apple.com','push.apple.com','mask.icloud.com','lkfl2.nalog.ru','lknpd.nalog.ru']
 GOLDEN_IPS=['127.0.0.1','10.1.2.3','172.16.1.1','192.168.1.1','100.64.0.1','169.254.1.1',
             '::1','fd12::1','fe80::1234','ff02::1']
+GOLDEN_PROXY_IPS=['31.13.78.51','102.132.97.24','102.132.197.24','157.240.13.51','2a03:2880:f277:1cd:face:b00c:0:167',
+                  '149.154.167.51','2001:b28:f23d::1']
+FACETIME_UDP_CASES=[('17.100.10.1','udp',3478,'PROXY'),
+                    ('17.100.10.1','udp',16387,'PROXY'),
+                    ('17.100.10.1','udp',16402,'PROXY'),
+                    ('2403:300::1','udp',3497,'PROXY'),
+                    ('2620:149::1','udp',16393,'PROXY'),
+                    ('2a01:b740::1','udp',16384,'PROXY'),
+                    ('17.100.10.1','udp',16388,'DIRECT'),
+                    ('17.100.10.1','tcp',3478,'DIRECT'),
+                    ('192.168.1.1','udp',3478,'DIRECT')]
 
 
 def text_yaml(path,value):
@@ -62,12 +74,12 @@ def happ_rule_order(profile):
     return output
 
 
-def effective_happ(rules):
+def effective_happ(rules, route_order='block-proxy-direct'):
     """Resolve explicit same-match overrides without relying on action-group order."""
     actions={}
     result=[]
     for rule in rules:
-        if rule.kind=='PROCESS-NAME': continue
+        if rule.kind in {'AND','PROCESS-NAME'}: continue
         key=(rule.kind,rule.value)
         previous=actions.get(key)
         if previous and previous.action!=rule.action:
@@ -75,12 +87,15 @@ def effective_happ(rules):
             continue
         actions[key]=rule
         result.append(rule)
-    # Arbitrary cross-action suffix complements cannot be represented by HAPP's
-    # action groups. Detect them rather than silently changing the policy.
+    # A specific first-match PROXY exception survives proxy-before-direct order.
+    # Other cross-action overlaps can change meaning when grouped by action.
+    proxy_first=route_order.index('proxy') < route_order.index('direct')
     direct=[r for r in result if r.action=='DIRECT' and r.kind in {'DOMAIN','DOMAIN-SUFFIX'}]
     proxy=[r for r in result if r.action=='PROXY' and r.kind in {'DOMAIN','DOMAIN-SUFFIX','DOMAIN-KEYWORD','DOMAIN-REGEX'}]
     for d in direct:
         for p in proxy:
+            if proxy_first and p.priority < d.priority and covers(d,p):
+                continue
             if covers(d,p) or covers(p,d) or (p.kind in {'DOMAIN-KEYWORD','DOMAIN-REGEX'} and matches(p,d.value)):
                 raise Invalid('HAPP explicit cross-action overlap needs review: '+d.value+' / '+p.value)
     return result
@@ -286,6 +301,15 @@ def make_mihomo(base,raw,rules,site_db,ip_db,out,mihomo,geoip_url,base_url,catal
     return config,layout
 
 
+def check_facetime_media(client,rules,site,geoip):
+    rows=[]
+    for ip,network,port,expected in FACETIME_UDP_CASES:
+        actual,_=route(rules,ip=ip,geosite=site,geoip=geoip,network=network,port=port)
+        rows.append({'client':client,'ip':ip,'network':network,'port':port,
+                     'expected':expected,'actual':actual})
+    return rows
+
+
 def check_golden(pc,profile,site,geoip):
     rows=[]
     for client in ['pc','ios']:
@@ -295,13 +319,17 @@ def check_golden(pc,profile,site,geoip):
                                 route_happ(profile,host=host,geosite=site,geoip=geoip))
                 rows.append({'client':client,'host':host,'expected':expected,'actual':actual,
                              'matched':matched.record() if matched else None})
-        for ip in GOLDEN_IPS:
-            actual,matched=(route(pc,ip=ip,geosite=site,geoip=geoip) if client=='pc' else
-                            route_happ(profile,ip=ip,geosite=site,geoip=geoip))
-            rows.append({'client':client,'ip':ip,'expected':'DIRECT','actual':actual})
+        for expected,ips in [('DIRECT',GOLDEN_IPS),('PROXY',GOLDEN_PROXY_IPS)]:
+            for ip in ips:
+                actual,_=(route(pc,ip=ip,geosite=site,geoip=geoip) if client=='pc' else
+                          route_happ(profile,ip=ip,geosite=site,geoip=geoip))
+                rows.append({'client':client,'ip':ip,'expected':expected,'actual':actual})
     for host,process,expected in [('wardxp-mim.vivox.com','WardogsClient-Win64-Shipping.exe','DIRECT'),
                                   ('vivox.com','msedge.exe','DIRECT'),
                                   ('escapefromtarkov.com','msedge.exe','DIRECT'),
+                                  ('example.net','Telegram.exe','PROXY'),
+                                  ('example.net','WhatsApp.exe','PROXY'),
+                                  ('example.net','WhatsApp.Root.exe','PROXY'),
                                   ('example.net','WardogsClient-Win64-Shipping.exe','PROXY'),
                                   ('example.net','BEService.exe','DIRECT')]:
         actual,_=route(pc,host=host,process=process,geosite=site,geoip=geoip)
@@ -311,10 +339,7 @@ def check_golden(pc,profile,site,geoip):
         actual,_=(route(pc,process='WardogsClient-Win64-Shipping.exe',**kwargs) if client=='pc' else route_happ(profile,**kwargs))
         rows.append({'client':client,'host':kwargs['host'],'ip':kwargs['ip'],
                      'expected':'DIRECT','actual':actual,'scenario':'domain exception versus proxy IP/process'})
-        actual,_=(route(pc,ip='2001:b28:f23d::1',geosite=site,geoip=geoip) if client=='pc' else
-                  route_happ(profile,ip='2001:b28:f23d::1',geosite=site,geoip=geoip))
-        rows.append({'client':client,'ip':'2001:b28:f23d::1','expected':'PROXY','actual':actual})
-    return rows
+    return rows+check_facetime_media('pc',pc,site,geoip)
 
 
 def check_router_golden(rules,site,geoip):
@@ -323,15 +348,15 @@ def check_router_golden(rules,site,geoip):
         for host in hosts:
             actual,_=route(rules,host=host,geosite=site,geoip=geoip)
             rows.append({'client':'router','host':host,'expected':expected,'actual':actual})
-    for ip in GOLDEN_IPS+['2001:b28:f23d::1']:
-        expected='PROXY' if ip=='2001:b28:f23d::1' else 'DIRECT'
-        actual,_=route(rules,ip=ip,geosite=site,geoip=geoip)
-        rows.append({'client':'router','ip':ip,'expected':expected,'actual':actual})
+    for expected,ips in [('DIRECT',GOLDEN_IPS),('PROXY',GOLDEN_PROXY_IPS)]:
+        for ip in ips:
+            actual,_=route(rules,ip=ip,geosite=site,geoip=geoip)
+            rows.append({'client':'router','ip':ip,'expected':expected,'actual':actual})
     actual,_=route(rules,host='example.net',process='WardogsClient-Win64-Shipping.exe',
                    geosite=site,geoip=geoip)
     rows.append({'client':'router','host':'example.net','scenario':'PC process has no router effect',
                  'expected':'DIRECT','actual':actual})
-    return rows
+    return rows+check_facetime_media('router',rules,site,geoip)
 
 
 def scan_secrets(path):
@@ -352,7 +377,7 @@ def build(root,mihomo=None,repository=None,previous=None):
     catalog=Catalog(load_yaml(root/'rules/service-groups.yaml'))
     manifest=load_yaml(root/'sources/manifest.yaml')
     rules,review,duplicates=classify(personal,friend,policy)
-    ios_rules=effective_happ(rules)
+    ios_rules=effective_happ(rules,happ['RouteOrder'])
     upstream=read_json(root/'reports/upstream.json')
     byid={s['id']:s for s in upstream}
     selected=manifest['selected']
