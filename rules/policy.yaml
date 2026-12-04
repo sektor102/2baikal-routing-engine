@@ -37,7 +37,7 @@ overrides:
   # Games in Proxy
   - 'PROCESS-NAME,mywintercar.exe,PROXY'
   - 'PROCESS-NAME,robrun.exe,PROXY'
-  # WhatsApp can connect to its call relays by IP. These Meta networks are shared.
+  # WhatsApp chat servers and call relays can be reached by IP. These Meta networks are shared.
   # https://eprint.iacr.org/2023/071.pdf
   # https://jidmis.org/index.php/jidmis/article/download/5751/2464/12383
   # https://stat.ripe.net/resource/AS32934
@@ -45,6 +45,8 @@ overrides:
   - 'IP-CIDR,102.132.97.0/24,PROXY,no-resolve'
   - 'IP-CIDR,102.132.197.0/24,PROXY,no-resolve'
   - 'IP-CIDR,157.240.0.0/16,PROXY,no-resolve'
+  - 'IP-CIDR,185.60.216.0/22,PROXY,no-resolve'
+  - 'IP-CIDR,57.144.0.0/14,PROXY,no-resolve'
   - 'IP-CIDR6,2a03:2880::/32,PROXY,no-resolve'
   - 'PROCESS-NAME,WhatsApp.exe,PROXY'
   - 'PROCESS-NAME,WhatsApp.Root.exe,PROXY'
