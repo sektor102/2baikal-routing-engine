@@ -5,8 +5,8 @@ proxy-group: '→ Remnawave'
 publish-base: null
 # HAPP sends the remote DoH endpoint through the tunnel by name and by IP.
 happ-remote-doh:
-  url: https://dns.google/dns-query
-  ip: 8.8.8.8
+  url: https://dns.quad9.net/dns-query
+  ip: 9.9.9.9
 # Unknown friend rules are reviewed. Known personal equivalents remain personal rules.
 friend-approved: []
 friend-denied: []

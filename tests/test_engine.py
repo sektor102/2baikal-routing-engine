@@ -258,17 +258,17 @@ class BuildTests(unittest.TestCase):
         for key in ['DomesticDNSType','DomesticDNSIP','DomesticDNSDomain','DomainStrategy','GlobalProxy','FakeDNS']:
             self.assertEqual(profile[key],original[key])
         self.assertEqual(profile['RemoteDNSType'],'DoH')
-        self.assertEqual(profile['RemoteDNSDomain'],'https://dns.google/dns-query')
-        self.assertEqual(profile['RemoteDNSIP'],'8.8.8.8')
-        expected_hosts={**original['DnsHosts'],'dns.google':'8.8.8.8'}
+        self.assertEqual(profile['RemoteDNSDomain'],'https://dns.quad9.net/dns-query')
+        self.assertEqual(profile['RemoteDNSIP'],'9.9.9.9')
+        expected_hosts={**original['DnsHosts'],'dns.quad9.net':'9.9.9.9'}
         del expected_hosts['cloudflare-dns.com']
         self.assertEqual(profile['DnsHosts'],expected_hosts)
-        self.assertIn('full:dns.google',profile['ProxySites'])
-        self.assertIn('8.8.8.8/32',profile['ProxyIp'])
+        self.assertIn('full:dns.quad9.net',profile['ProxySites'])
+        self.assertIn('9.9.9.9/32',profile['ProxyIp'])
         self.assertFalse(any('gstatic.com' in value for value in profile['ProxySites']))
         for family in ['mihomo','mihomo-router']:
             rules=expanded_mihomo(self.root/'dist'/family)
-            self.assertFalse(any(r.value in {'dns.google','8.8.8.8/32'} for r in rules))
+            self.assertFalse(any(r.value in {'dns.quad9.net','9.9.9.9/32'} for r in rules))
         pc=load_yaml(self.root/'dist/mihomo/config.yaml')
         self.assertEqual(pc['dns'],load_yaml(self.root/'inputs/legacy/mihomo-current.yaml')['dns'])
         self.assertEqual(pc['rules'][-1],'MATCH,DIRECT')
