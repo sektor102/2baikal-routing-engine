@@ -47,7 +47,7 @@ Actions запускает синхронизацию только после п
 
 После настройки выполнить Actions → Verify and publish 2Baikal routing → Run workflow. Проверить шаг **Sync published PC, Router and HAPP profiles to Remnawave**. Затем обновить подписки клиентов; для HAPP нужен Reconnect. Роутеру надо назначить шаблон Router, ПК — шаблон PC. Автосинхронизация сама не меняет назначение шаблонов.
 
-UseChunkFiles, GlobalProxy=false, RouteOrder, DNS, DnsHosts, DomainStrategy и FakeDNS сохранены. GeoSite содержит только используемые категории. Расход памяти iOS не измерен — нужен тест на телефоне. Windows-процессы в HAPP отсутствуют.
+HAPP использует Яндекс DoH напрямую для Domestic DNS. Для Remote DNS сборка берёт настройки из `happ-remote-doh` в `rules/policy.yaml`, закрепляет IP в DnsHosts и направляет имя и IP резолвера через PROXY. UseChunkFiles, GlobalProxy=false, RouteOrder, DomainStrategy и FakeDNS сохранены. GeoSite содержит только используемые категории. Расход памяти iOS не измерен — нужен тест на телефоне. Windows-процессы в HAPP отсутствуют.
 
 ## Сборка
 

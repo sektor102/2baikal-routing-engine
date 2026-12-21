@@ -14,6 +14,7 @@ import time
 from collections import Counter
 from dataclasses import replace
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import yaml
 
@@ -62,6 +63,28 @@ def happ_value(rule):
            'IP-CIDR':'','IP-CIDR6':''}
     if rule.kind not in names: raise Invalid('Windows-only rule in HAPP')
     return names[rule.kind]+rule.value
+
+
+def configure_happ_remote_doh(profile, settings):
+    if not isinstance(settings,dict) or set(settings)!={'url','ip'} or not all(isinstance(v,str) for v in settings.values()):
+        raise Invalid('happ-remote-doh requires a URL and IP address')
+    url=urlsplit(settings['url'])
+    if url.scheme!='https' or not url.hostname or url.username is not None:
+        raise Invalid('happ-remote-doh requires an HTTPS URL with a hostname')
+    host=domain(url.hostname)
+    address=ipaddress.ip_address(settings['ip'])
+    domestic_host=urlsplit(profile['DomesticDNSDomain']).hostname
+    if host==domestic_host or address==ipaddress.ip_address(profile['DomesticDNSIP']):
+        raise Invalid('HAPP remote DoH must have a separate hostname and IP from domestic DNS')
+    old_host=urlsplit(profile['RemoteDNSDomain']).hostname
+    hosts=profile['DnsHosts']
+    if old_host!=domestic_host and hosts.get(old_host)==profile['RemoteDNSIP']:
+        del hosts[old_host]
+    hosts[host]=str(address)
+    profile.update(RemoteDNSType='DoH',RemoteDNSDomain=settings['url'],RemoteDNSIP=str(address))
+    source='policy:happ-remote-doh'
+    return [parse_happ('full:'+host,'PROXY',source,priority=10),
+            parse_happ(f'{address}/{address.max_prefixlen}','PROXY',source,priority=10,ip=True)]
 
 
 def happ_rule_order(profile):
@@ -310,7 +333,7 @@ def check_facetime_media(client,rules,site,geoip):
     return rows
 
 
-def check_golden(pc,profile,site,geoip):
+def check_golden(pc,profile,site,geoip,*,check_happ_dns=False):
     rows=[]
     for client in ['pc','ios']:
         for expected,hosts in [('PROXY',GOLDEN_PROXY),('DIRECT',GOLDEN_DIRECT)]:
@@ -339,6 +362,15 @@ def check_golden(pc,profile,site,geoip):
         actual,_=(route(pc,process='WardogsClient-Win64-Shipping.exe',**kwargs) if client=='pc' else route_happ(profile,**kwargs))
         rows.append({'client':client,'host':kwargs['host'],'ip':kwargs['ip'],
                      'expected':'DIRECT','actual':actual,'scenario':'domain exception versus proxy IP/process'})
+    if check_happ_dns:
+        for label,expected in [('Remote','PROXY'),('Domestic','DIRECT')]:
+            destinations=[{'ip':profile[label+'DNSIP']}]
+            if profile[label+'DNSType']=='DoH':
+                destinations.append({'host':urlsplit(profile[label+'DNSDomain']).hostname})
+            for destination in destinations:
+                actual,_=route_happ(profile,geosite=site,geoip=geoip,**destination)
+                rows.append({'client':'ios',**destination,'expected':expected,'actual':actual,
+                             'scenario':label+' DNS endpoint'})
     return rows+check_facetime_media('pc',pc,site,geoip)
 
 
@@ -377,7 +409,13 @@ def build(root,mihomo=None,repository=None,previous=None):
     catalog=Catalog(load_yaml(root/'rules/service-groups.yaml'))
     manifest=load_yaml(root/'sources/manifest.yaml')
     rules,review,duplicates=classify(personal,friend,policy)
-    ios_rules=effective_happ(rules,happ['RouteOrder'])
+    profile=copy.deepcopy(happ)
+    dns_override='happ-remote-doh' in policy
+    happ_rules=rules
+    if dns_override:
+        dns_rules=configure_happ_remote_doh(profile,policy['happ-remote-doh'])
+        happ_rules=sorted([*rules,*dns_rules],key=lambda rule:rule.priority)
+    ios_rules=effective_happ(happ_rules,profile['RouteOrder'])
     upstream=read_json(root/'reports/upstream.json')
     byid={s['id']:s for s in upstream}
     selected=manifest['selected']
@@ -396,7 +434,6 @@ def build(root,mihomo=None,repository=None,previous=None):
     compact,unblocked=unblock_geosite(Database(compact,'geosite'),ios_rules,policy.get('unblock-domains',[]))
     site_compact=Database(compact,'geosite')
     site_compact.require(sites)
-    profile=copy.deepcopy(happ)
     for label in ['Direct','Proxy','Block']:
         for suffix in ['Sites','Ip']: profile[label+suffix]=[]
     for rule in ios_rules:
@@ -410,7 +447,7 @@ def build(root,mihomo=None,repository=None,previous=None):
         for second in rules:
             if first.kind==second.kind and first.value==second.value and first.action!=second.action:
                 if first.priority==second.priority: raise Invalid(f'Conflicting personal routes: {first.value}')
-    rows=check_golden(rules,profile,site_compact,ip)
+    rows=check_golden(rules,profile,site_compact,ip,check_happ_dns=dns_override)
     reports=root/'reports'
     write_json(reports/'baseline.json',baseline_report(personal,friend,inventory))
     write_json(reports/'review.json',review)

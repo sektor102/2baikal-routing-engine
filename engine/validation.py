@@ -159,7 +159,8 @@ def validate(root,mihomo=None,xray=None,require_binaries=False):
     site.require({r.value for r in happ_rule_order(profile) if r.kind=='GEOSITE'})
     geoip.require({r.value for r in happ_rule_order(profile) if r.kind=='GEOIP'})
     rules=expanded_mihomo(dist/'mihomo')
-    rows=check_golden(rules,profile,site,geoip)
+    policy=load_yaml(root/'rules/policy.yaml')
+    rows=check_golden(rules,profile,site,geoip,check_happ_dns='happ-remote-doh' in policy)
     router=expanded_mihomo(dist/'mihomo-router')
     if load_yaml(dist/'mihomo-router/config.yaml').get('find-process-mode')!='off':
         raise Invalid('Router process lookup must be off')
@@ -169,7 +170,7 @@ def validate(root,mihomo=None,xray=None,require_binaries=False):
     bad=[r for r in rows if r['actual']!=r['expected']]
     if bad: raise Invalid('Rendered output routing regression: '+json.dumps(bad))
     _,_,_,personal,friend,_=load_inputs(root)
-    reference,_,_=classify(personal,friend,load_yaml(root/'rules/policy.yaml'))
+    reference,_,_=classify(personal,friend,policy)
     layout=read_json(dist/'ruleset-layout.json')
     equivalence={'pc':verify_service_output(dist/'mihomo',reference,layout['pc'],site,geoip),
                  'router':verify_service_output(dist/'mihomo-router',reference,layout['router'],site,geoip,router=True)}

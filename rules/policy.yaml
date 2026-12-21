@@ -3,6 +3,10 @@ fallback: DIRECT
 proxy-group: '→ Remnawave'
 # A pinned release base is filled by the publisher. No invented live URL.
 publish-base: null
+# HAPP sends the remote DoH endpoint through the tunnel by name and by IP.
+happ-remote-doh:
+  url: https://dns.google/dns-query
+  ip: 8.8.8.8
 # Unknown friend rules are reviewed. Known personal equivalents remain personal rules.
 friend-approved: []
 friend-denied: []
