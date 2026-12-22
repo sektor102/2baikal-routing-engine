@@ -49,6 +49,26 @@ if fs.access(P..'subscription-config.lua') then
  subscriptions(config, P..'subscriptions/')
 end
 
+-- A LAN client's Vision connection must reach the VPN listener even when its
+-- TLS name matches an ad-block rule. Match the listener, never the TLS name.
+local transports=json.parse(fs.readfile(P..'transport-nodes.json') or '{}') or {}
+local vision_ip,vision_port=tostring(transports.vless or ''):match('^vless://[^@]+@([%d.]+):(%d+)')
+if not vision_ip then
+ for _,proxy in ipairs(config.proxies or {}) do
+  if proxy.name=='CUDY_2BAIKAL' and proxy.type=='vless' and (not proxy.network or proxy.network=='tcp') then
+   vision_ip,vision_port=proxy.server,proxy.port
+   break
+  end
+ end
+end
+local p1,p2,p3,p4=tostring(vision_ip or ''):match('^(%d+)%.(%d+)%.(%d+)%.(%d+)$')
+vision_port=tonumber(vision_port)
+if p1 and tonumber(p1)<256 and tonumber(p2)<256 and tonumber(p3)<256 and tonumber(p4)<256
+ and vision_port and vision_port>=1 and vision_port<=65535 and vision_port%1==0 then
+ table.insert(config.rules,1,string.format('AND,((NETWORK,tcp),(DST-PORT,%d),(IP-CIDR,%s/32,no-resolve)),DIRECT',
+  vision_port,vision_ip))
+end
+
 local dns=config.dns
 if dns then
  local cloudflare='https://cloudflare-dns.com/dns-query#LAB_VLESS'
