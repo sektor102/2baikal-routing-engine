@@ -78,7 +78,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ github.sha }}
-          REMNAWAVE_URL: ${{ secrets.REMNAWAVE_URL }}
+          REMNAWAVE_URL: ${{ secrets.REMNAWAVE_PANEL_ORIGIN || secrets.REMNAWAVE_URL }}
           REMNAWAVE_API_TOKEN: ${{ secrets.REMNAWAVE_API_TOKEN }}
           REMNAWAVE_MIHOMO_TEMPLATE_UUID: ${{ secrets.REMNAWAVE_MIHOMO_TEMPLATE_UUID }}
           REMNAWAVE_ROUTER_TEMPLATE_UUID: ${{ secrets.REMNAWAVE_ROUTER_TEMPLATE_UUID }}
