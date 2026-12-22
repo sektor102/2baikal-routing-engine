@@ -6,7 +6,9 @@ import json
 import os
 import pathlib
 import re
+import ssl
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -86,19 +88,28 @@ class Panel:
         request=urllib.request.Request(self.origin+'/api'+path,data=data,method=method,
             headers={'Authorization':'Bearer '+self.token,'Accept':'application/json',
                      'Content-Type':'application/json','User-Agent':'2Baikal-Routing-Sync/1'})
-        try:
-            with self.opener.open(request,timeout=30) as response:
-                raw=response.read(4_000_001)
-                if len(raw)>4_000_000: raise Invalid('Panel API response too large')
-                parsed=json.loads(raw)
-        except urllib.error.HTTPError as exc:
-            raise Invalid(f'Panel {method} {path}: HTTP {exc.code}') from None
-        except (urllib.error.URLError,TimeoutError,OSError):
-            raise Invalid(f'Panel {method} {path}: connection failed') from None
-        except Invalid:
-            raise
-        except (ValueError,UnicodeError):
-            raise Invalid('Panel returned a non-JSON response') from None
+        attempts=3 if method=='GET' else 1
+        for attempt in range(attempts):
+            try:
+                with self.opener.open(request,timeout=30) as response:
+                    raw=response.read(4_000_001)
+                    if len(raw)>4_000_000: raise Invalid('Panel API response too large')
+                    parsed=json.loads(raw)
+                break
+            except urllib.error.HTTPError as exc:
+                raise Invalid(f'Panel {method} {path}: HTTP {exc.code}') from None
+            except OSError as exc:
+                cause=exc.reason if isinstance(exc,urllib.error.URLError) else exc
+                if isinstance(cause,ssl.SSLError):
+                    raise Invalid(f'Panel {method} {path}: TLS failed') from None
+                if attempt==attempts-1:
+                    reason='connection timed out' if isinstance(cause,TimeoutError) else 'connection failed'
+                    raise Invalid(f'Panel {method} {path}: {reason} after {attempts} attempt(s)') from None
+                time.sleep(2**(attempt+1))
+            except Invalid:
+                raise
+            except (ValueError,UnicodeError):
+                raise Invalid('Panel returned a non-JSON response') from None
         if not isinstance(parsed,dict) or not isinstance(parsed.get('response'),dict):
             raise Invalid('Unexpected panel API response envelope')
         return parsed['response']

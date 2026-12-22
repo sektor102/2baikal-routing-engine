@@ -1,10 +1,13 @@
 import base64
 import copy
 import hashlib
+import io
 import json
 import pathlib
+import ssl
 import tempfile
 import unittest
+import urllib.error
 from unittest.mock import patch
 
 from helpers import PROJECT
@@ -56,6 +59,24 @@ class SyncTests(unittest.TestCase):
     def setUp(self):
         self.panel=FakePanel()
         self.candidate={'pc':'new PC','router':'new Router','happ':encode_profile(101)}
+
+    def test_panel_retries_timed_out_get_only(self):
+        panel=Panel('https://example.invalid','token')
+        timeout=urllib.error.URLError(TimeoutError())
+        data=io.BytesIO(b'{"response":{"ok":true}}')
+        with patch.object(panel.opener,'open',side_effect=[timeout,data]) as request, \
+                patch('scripts.sync_remnawave.time.sleep'):
+            self.assertEqual(panel.request('/subscription-settings'),{'ok':True})
+            self.assertEqual(request.call_count,2)
+        with patch.object(panel.opener,'open',side_effect=timeout) as request:
+            with self.assertRaisesRegex(Invalid,'timed out after 1 attempt'):
+                panel.request('/subscription-settings','PATCH',{})
+            request.assert_called_once()
+        tls=urllib.error.URLError(ssl.SSLCertVerificationError('bad certificate'))
+        with patch.object(panel.opener,'open',side_effect=tls) as request:
+            with self.assertRaisesRegex(Invalid,'TLS failed'):
+                panel.request('/subscription-settings')
+            request.assert_called_once()
 
     def test_updates_both_templates_and_merges_only_routing(self):
         before=copy.deepcopy(self.panel.settings)

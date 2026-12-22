@@ -247,6 +247,34 @@ def inline_mihomo(rule):
     return ','.join([rule.kind,rule.value,outbound,*options])
 
 
+def configure_mihomo_dns(config, policy):
+    bootstrap=policy['bootstrap']
+    hosts=policy['hosts']
+    for role in ('bootstrap','proxy','direct'):
+        endpoints=policy[role]
+        if not isinstance(endpoints,list) or len(endpoints)<2:
+            raise Invalid(f'Mihomo DNS {role} requires at least two endpoints')
+        for endpoint in endpoints:
+            url=urlsplit(endpoint)
+            if (url.scheme not in {'https','tls'} or not url.hostname or url.username is not None
+                    or url.query or url.fragment or (url.scheme=='https' and url.path!='/dns-query')
+                    or (url.scheme=='tls' and url.path)):
+                raise Invalid(f'Mihomo DNS {role} requires a DoH or DoT endpoint without a detour')
+            try:
+                ipaddress.IPv4Address(url.hostname)
+            except ValueError:
+                if role=='bootstrap' or url.hostname not in hosts:
+                    raise Invalid(f'Mihomo DNS {role} needs a fixed IPv4 address for {url.hostname}') from None
+                ipaddress.IPv4Address(hosts[url.hostname])
+    config.setdefault('hosts',{}).update(hosts)
+    config['dns'].update({
+        'default-nameserver':list(bootstrap),
+        'proxy-server-nameserver':[f'{url}#DIRECT' for url in bootstrap],
+        'nameserver':[f'{url}#→ Remnawave' for url in policy['proxy']],
+        'direct-nameserver':[f'{url}#DIRECT' for url in policy['direct']],
+    })
+
+
 def make_mihomo(base,raw,rules,site_db,ip_db,out,mihomo,geoip_url,base_url,catalog,router=False):
     config=copy.deepcopy(base)
     if router:
@@ -304,19 +332,14 @@ def make_mihomo(base,raw,rules,site_db,ip_db,out,mihomo,geoip_url,base_url,catal
     (out/'config.yaml').write_text(text,encoding='utf-8',newline='\n')
     if router: return config,layout
     optional=copy.deepcopy(config)
-    optional.setdefault('hosts',{})['common.dot.dns.yandex.net']='77.88.8.8'
-    dns=optional.setdefault('dns',{})
-    dns.update({'listen':'127.0.0.1:1053','ipv6':False,'respect-rules':True,
-                'default-nameserver':['https://1.1.1.1/dns-query'],
-                'nameserver':['https://1.1.1.1/dns-query#→ Remnawave'],
-                'proxy-server-nameserver':['https://1.1.1.1/dns-query'],
-                'direct-nameserver':['https://common.dot.dns.yandex.net/dns-query'],
+    dns=optional['dns']
+    dns.update({'listen':'127.0.0.1:1053','ipv6':False,
                 'direct-nameserver-follow-policy':False,
                 'nameserver-policy':{'+.lan':'rcode://refused','+.local':'rcode://refused',
                                      '+.home.arpa':'rcode://refused',
-                                     '+.vivox.com':'https://common.dot.dns.yandex.net/dns-query',
-                                     '+.escapefromtarkov.com':'https://common.dot.dns.yandex.net/dns-query',
-                                     '+.battlestategames.com':'https://common.dot.dns.yandex.net/dns-query'}})
+                                     '+.vivox.com':dns['direct-nameserver'],
+                                     '+.escapefromtarkov.com':dns['direct-nameserver'],
+                                     '+.battlestategames.com':dns['direct-nameserver']}})
     text=yaml.safe_dump(optional,allow_unicode=True,sort_keys=False,width=140)
     text=re.sub(r'^proxies: null$','proxies: # LEAVE THIS LINE!',text,flags=re.M)
     text=re.sub(r'^(\s+)proxies: null$',r'\1proxies: # LEAVE THIS LINE!',text,flags=re.M)
@@ -406,6 +429,7 @@ def build(root,mihomo=None,repository=None,previous=None):
     root=Path(root)
     happ,base,raw,personal,friend,inventory=load_inputs(root)
     policy=load_yaml(root/'rules/policy.yaml')
+    configure_mihomo_dns(base,policy['mihomo-dns'])
     catalog=Catalog(load_yaml(root/'rules/service-groups.yaml'))
     manifest=load_yaml(root/'sources/manifest.yaml')
     rules,review,duplicates=classify(personal,friend,policy)

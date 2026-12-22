@@ -269,9 +269,21 @@ class BuildTests(unittest.TestCase):
         for family in ['mihomo','mihomo-router']:
             rules=expanded_mihomo(self.root/'dist'/family)
             self.assertFalse(any(r.value in {'dns.quad9.net','9.9.9.9/32'} for r in rules))
-        pc=load_yaml(self.root/'dist/mihomo/config.yaml')
-        self.assertEqual(pc['dns'],load_yaml(self.root/'inputs/legacy/mihomo-current.yaml')['dns'])
-        self.assertEqual(pc['rules'][-1],'MATCH,DIRECT')
+        legacy_dns=load_yaml(self.root/'inputs/legacy/mihomo-current.yaml')['dns']
+        bootstrap=['https://1.1.1.1/dns-query','tls://8.8.8.8']
+        direct=['https://common.dot.dns.yandex.net/dns-query#DIRECT','tls://1.1.1.1#DIRECT']
+        for path in ('mihomo/config.yaml','mihomo-router/config.yaml','mihomo/config-doh-optional.yaml'):
+            config=load_yaml(self.root/'dist'/path)
+            dns=config['dns']
+            self.assertEqual(dns['default-nameserver'],bootstrap)
+            self.assertEqual(dns['proxy-server-nameserver'],[ns+'#DIRECT' for ns in bootstrap])
+            self.assertEqual(dns['nameserver'],['https://1.1.1.1/dns-query#→ Remnawave','tls://9.9.9.9#→ Remnawave'])
+            self.assertEqual(dns['direct-nameserver'],direct)
+            self.assertNotIn('fallback',dns)
+            self.assertEqual(config['hosts']['common.dot.dns.yandex.net'],'77.88.8.8')
+            self.assertEqual(dns['enhanced-mode'],legacy_dns['enhanced-mode'])
+            self.assertEqual(dns['fake-ip-filter'],legacy_dns['fake-ip-filter'])
+            self.assertEqual(config['rules'][-1],'MATCH,DIRECT')
 
     def test_noop_keeps_lastupdated_and_fingerprint(self):
         first=build(self.root)

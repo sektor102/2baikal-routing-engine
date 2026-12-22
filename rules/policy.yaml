@@ -3,6 +3,18 @@ fallback: DIRECT
 proxy-group: '→ Remnawave'
 # A pinned release base is filled by the publisher. No invented live URL.
 publish-base: null
+mihomo-dns:
+  bootstrap:
+    - https://1.1.1.1/dns-query
+    - tls://8.8.8.8
+  proxy:
+    - https://1.1.1.1/dns-query
+    - tls://9.9.9.9
+  direct:
+    - https://common.dot.dns.yandex.net/dns-query
+    - tls://1.1.1.1
+  hosts:
+    common.dot.dns.yandex.net: 77.88.8.8
 # HAPP sends the remote DoH endpoint through the tunnel by name and by IP.
 happ-remote-doh:
   url: https://dns.quad9.net/dns-query
