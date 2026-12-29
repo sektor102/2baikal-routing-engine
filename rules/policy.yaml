@@ -29,6 +29,22 @@ overrides:
   - 'DOMAIN-SUFFIX,wardxp-mim.vivox.com,DIRECT'
   - 'DOMAIN-SUFFIX,api.epicgames.dev,PROXY'
   - 'DOMAIN-SUFFIX,steamcommunity.com,PROXY'
+  # Pionex exchange, API, app assets, AI and support.
+  # https://pionex-doc.gitbook.io/apidocs
+  # https://whogetsmydata.com/scan/155743
+  - 'DOMAIN-SUFFIX,pionex.com,PROXY'
+  - 'DOMAIN-SUFFIX,pionex.cc,PROXY'
+  - 'DOMAIN-SUFFIX,pionexapp.com,PROXY'
+  - 'DOMAIN-SUFFIX,pionex.sg,PROXY'
+  - 'DOMAIN-SUFFIX,pionex.ai,PROXY'
+  - 'DOMAIN,pionex-doc.gitbook.io,PROXY'
+  - 'DOMAIN,pionex.zendesk.com,PROXY'
+  - 'DOMAIN,pionex-577b4.firebaseio.com,PROXY'
+  # Pionex.US and its current Webot platform.
+  # https://www.webot.com/us/en/about-us
+  - 'DOMAIN-SUFFIX,pionex.us,PROXY'
+  - 'DOMAIN-SUFFIX,webot.com,PROXY'
+  - 'DOMAIN,webot-feedback.canny.io,PROXY'
   # Meta / Meta AI, plus missing Facebook, Messenger and Instagram endpoints.
   # https://github.com/v2fly/domain-list-community/tree/master/data
   - 'DOMAIN-SUFFIX,meta.com,PROXY'

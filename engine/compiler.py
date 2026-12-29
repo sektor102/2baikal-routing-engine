@@ -34,6 +34,10 @@ GOLDEN_PROXY += ['meta.com','meta.ai','metaaiusercontent.com','metaaivm.com','at
                  'graph.whatsapp.com','graph.whatsapp.net',
                  'probe.graph.whatsapp.com','probe.graph.whatsapp.net']
 GOLDEN_PROXY += ['facetime.apple.com','facetime-apple-com.we.apple-dns.net','init.ess.apple.com']
+GOLDEN_PROXY += ['pionex.com','www.pionex.com','api.pionex.com','ws.pionex.com','www.pionex.cc',
+                 'pionexapp.com','www.pionex.sg','pionex.ai','pionex-doc.gitbook.io',
+                 'pionex.zendesk.com','pionex-577b4.firebaseio.com',
+                 'pionex.us','www.webot.com','webot-feedback.canny.io']
 GOLDEN_DIRECT=['wardxp-mim.vivox.com','vivox.com','escapefromtarkov.com','battlestategames.com',
                'apple.com','push.apple.com','mask.icloud.com','lkfl2.nalog.ru','lknpd.nalog.ru']
 GOLDEN_IPS=['127.0.0.1','10.1.2.3','172.16.1.1','192.168.1.1','100.64.0.1','169.254.1.1',

@@ -120,6 +120,11 @@ services:
     title: Spotify
     domains: [spotify.com, spotifycdn.com, scdn.co, spoti.fi]
     processes: [Spotify.exe]
+  pionex:
+    title: Pionex / Webot
+    domains: [pionex.com, pionex.cc, pionexapp.com, pionex.sg, pionex.ai, pionex-doc.gitbook.io,
+              pionex.zendesk.com, pionex-577b4.firebaseio.com, pionex.us, webot.com,
+              webot-feedback.canny.io]
   reddit:
     title: Reddit
     domains: [reddit.com, redd.it, redditmedia.com, redditstatic.com]
