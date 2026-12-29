@@ -61,7 +61,8 @@ services:
     domains: [meta.com, meta.ai, metaaiusercontent.com, metaaivm.com, atmeta.com, llama.com, muse.ai]
   firebase:
     title: Firebase app services
-    domains: [firebaseinstallations.googleapis.com, firebase-settings.crashlytics.com, firebase.googleapis.com]
+    domains: [firebaseinstallations.googleapis.com, firebase-settings.crashlytics.com,
+              firebase.googleapis.com, firebaseremoteconfig.googleapis.com]
   google-push:
     title: Google push
     domains: [mtalk.google.com]
@@ -125,6 +126,11 @@ services:
     domains: [pionex.com, pionex.cc, pionexapp.com, pionex.sg, pionex.ai, pionex-doc.gitbook.io,
               pionex.zendesk.com, pionex-577b4.firebaseio.com, pionex.us, webot.com,
               webot-feedback.canny.io]
+  pionex-web-dependencies:
+    title: Pionex web dependencies
+    domains: [accounts.google.com, appleid.cdn-apple.com, fonts.gstatic.com, ssl.gstatic.com, www.google.com,
+              www.gstatic.com, www.recaptcha.net, api-iam.intercom.io, js.intercomcdn.com,
+              nexus-websocket-a.intercom.io, widget.intercom.io, www.turingfraud.net]
   reddit:
     title: Reddit
     domains: [reddit.com, redd.it, redditmedia.com, redditstatic.com]

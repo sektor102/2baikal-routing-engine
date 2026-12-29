@@ -265,7 +265,10 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(profile['DnsHosts'],expected_hosts)
         self.assertIn('full:dns.quad9.net',profile['ProxySites'])
         self.assertIn('9.9.9.9/32',profile['ProxyIp'])
-        self.assertFalse(any('gstatic.com' in value for value in profile['ProxySites']))
+        self.assertEqual(
+            {value for value in profile['ProxySites'] if 'gstatic.com' in value},
+            {'full:fonts.gstatic.com','full:ssl.gstatic.com','full:www.gstatic.com'},
+        )
         for family in ['mihomo','mihomo-router']:
             rules=expanded_mihomo(self.root/'dist'/family)
             self.assertFalse(any(r.value in {'dns.quad9.net','9.9.9.9/32'} for r in rules))

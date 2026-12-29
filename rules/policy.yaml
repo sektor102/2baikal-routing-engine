@@ -45,6 +45,24 @@ overrides:
   - 'DOMAIN-SUFFIX,pionex.us,PROXY'
   - 'DOMAIN-SUFFIX,webot.com,PROXY'
   - 'DOMAIN,webot-feedback.canny.io,PROXY'
+  # Shared hosts observed in the Pionex Web session. Match exact hosts only.
+  # Sign-in, reCAPTCHA and page resources.
+  - 'DOMAIN,accounts.google.com,PROXY'
+  - 'DOMAIN,appleid.cdn-apple.com,PROXY'
+  - 'DOMAIN,fonts.gstatic.com,PROXY'
+  - 'DOMAIN,ssl.gstatic.com,PROXY'
+  - 'DOMAIN,www.google.com,PROXY'
+  - 'DOMAIN,www.gstatic.com,PROXY'
+  - 'DOMAIN,www.recaptcha.net,PROXY'
+  # Web app configuration, device verification and support chat.
+  - 'DOMAIN,firebase.googleapis.com,PROXY'
+  - 'DOMAIN,firebaseinstallations.googleapis.com,PROXY'
+  - 'DOMAIN,firebaseremoteconfig.googleapis.com,PROXY'
+  - 'DOMAIN,api-iam.intercom.io,PROXY'
+  - 'DOMAIN,js.intercomcdn.com,PROXY'
+  - 'DOMAIN,nexus-websocket-a.intercom.io,PROXY'
+  - 'DOMAIN,widget.intercom.io,PROXY'
+  - 'DOMAIN,www.turingfraud.net,PROXY'
   # Meta / Meta AI, plus missing Facebook, Messenger and Instagram endpoints.
   # https://github.com/v2fly/domain-list-community/tree/master/data
   - 'DOMAIN-SUFFIX,meta.com,PROXY'

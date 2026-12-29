@@ -38,6 +38,13 @@ GOLDEN_PROXY += ['pionex.com','www.pionex.com','api.pionex.com','ws.pionex.com',
                  'pionexapp.com','www.pionex.sg','pionex.ai','pionex-doc.gitbook.io',
                  'pionex.zendesk.com','pionex-577b4.firebaseio.com',
                  'pionex.us','www.webot.com','webot-feedback.canny.io']
+GOLDEN_PROXY += ['accounts.google.com','config.pionex.com','post-data.pionex.com',
+                 'resfsync.pionex.com','stream-v3.pionex.com','stream.pionex.com',
+                 'appleid.cdn-apple.com','fonts.gstatic.com','ssl.gstatic.com','www.google.com',
+                 'www.gstatic.com','www.recaptcha.net','firebase.googleapis.com',
+                 'firebaseinstallations.googleapis.com','firebaseremoteconfig.googleapis.com',
+                 'api-iam.intercom.io','js.intercomcdn.com','nexus-websocket-a.intercom.io',
+                 'widget.intercom.io','www.turingfraud.net']
 GOLDEN_DIRECT=['wardxp-mim.vivox.com','vivox.com','escapefromtarkov.com','battlestategames.com',
                'apple.com','push.apple.com','mask.icloud.com','lkfl2.nalog.ru','lknpd.nalog.ru']
 GOLDEN_IPS=['127.0.0.1','10.1.2.3','172.16.1.1','192.168.1.1','100.64.0.1','169.254.1.1',
